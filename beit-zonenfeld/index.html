@@ -28,7 +28,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15
 .lbl{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;direction:rtl;
   font:600 12px/1.15 var(--f-body);color:var(--fg);background:color-mix(in srgb,var(--panel) 82%,transparent);
   border:1px solid var(--line);border-radius:4px;padding:2px 6px;text-align:center}
-.pipe-lbl{color:#fff!important;border:2px solid #fff!important;font-size:14px!important;font-weight:700!important;box-shadow:0 1px 4px rgba(0,0,0,.45);padding:3px 8px!important}
+.pipe-lbl{color:#fff!important;border:2px solid #fff!important;font-size:15px!important;font-weight:700!important;box-shadow:0 1px 4px rgba(0,0,0,.45);padding:3px 8px!important}
 .lbl small{display:block;font:500 10px var(--f-data);color:var(--muted)}
 .labels.no-names .lbl .nm{display:none}
 .labels.no-areas .lbl small{display:none}
@@ -1372,7 +1372,7 @@ const pipeMeshes = [], pipeLabels = [];
 const pipeLayer = document.createElement("div"); pipeLayer.className = "labels"; pipeLayer.hidden = true;
 $("labels").after(pipeLayer);
 const PIPE_KIND = {rain: ["צמ\"ג – צינור מי גשם", "#0a3cff"], vent: ["צינור אוורור (צ.א.)", "#19b6f0"]};
-const PIPE_SHOW_D = 0.24;   // display diameter (m): drawn thicker than the real pipe so it stands out; the real Ø stays in the info panel
+const PIPE_SHOW_D = 0.36;   // display diameter (m): drawn thicker than the real pipe so it stands out; the real Ø stays in the info panel
 function pipeGroup(z){
   for (let i = 0; i < B.levels.length; i++) { const L = B.levels[i];
     if (z < L.top - 1e-6 || i === B.levels.length - 1 && z < L.top + 1e-6) return groups[L.id]; }
@@ -1604,7 +1604,8 @@ function loop(){
   }
   if ($("tPipes").checked) for (const L of pipeLabels) {
     // whole house: one name per pipe (its highest piece); a single floor: the names of the pieces on that floor
-    if (!visibleChain(L.obj) || (shownTop === "all" ? !L.top : L.obj.parent.name !== shownTop)) { L.el.hidden = true; continue; }
+    const apart = shownTop === "all" && (parseFloat($("explode").value) >= 0.5 || $("tCeil").checked);   // floors pulled apart: every floor shows its own names
+    if (!visibleChain(L.obj) || (shownTop === "all" ? !(L.top || apart) : L.obj.parent.name !== shownTop)) { L.el.hidden = true; continue; }
     L.obj.getWorldPosition(v); v.project(camera);
     if (v.z > 1) { L.el.hidden = true; continue; }
     L.el.hidden = false;
