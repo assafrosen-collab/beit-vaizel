@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>עלויות שלד בית זוננפלד</title>
+<meta name="claude:search" content="סרטון תלת־ממד של בניית שלד בית פרטי, שלב אחרי שלב: שטח, קידוח כלונסאות, רצפות, קירות, גג, פיתוח, בריכה וגדרות. מונה שקלים מתגלגל עד עלות כל שלב, ובסוף טבלת סיכום. אפשר לעצור, לדלג בין שלבים ולסובב את המבט.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c1a17;--mute:#6b655c;--hot:#d9480f;--line:#e2ded6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.35 Rubik,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#hud{padding:12px 16px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:start}
+#hud h1{margin:0;font-size:clamp(21px,4.2vw,34px);font-weight:800;line-height:1.12}
+#sub{margin:3px 0 0;color:var(--mute);font-size:15px}
+#money{text-align:left}
+#tot{font-size:clamp(30px,6vw,52px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#add{color:var(--hot);font-weight:700;font-size:clamp(18px,3vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.3}
+#cap{font-size:13px;color:var(--mute)}
+#split{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px;font-size:14px;min-height:20px}
+#split b{font-weight:500;font-variant-numeric:tabular-nums}
+#split .miss{color:var(--hot)}
+#stage{position:relative;overflow:hidden;background:#d2bd9c}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#wait{position:absolute;inset:0;display:grid;place-items:center;font-weight:500;pointer-events:none;text-align:center;padding:20px}
+#ctl{padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+#bar{display:flex;gap:3px;direction:rtl}
+#bar button{height:28px;border:0;background:none;padding:10px 0}
+#bar i{display:block;height:8px;background:var(--line);border-radius:2px;overflow:hidden}
+#bar u{display:block;height:100%;width:0;background:var(--hot)}
+#btn{display:flex;gap:8px}
+#btn button{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#f0ece4;font-weight:500}
+#btn #play{background:var(--ink);color:#fff;flex:1;font-weight:700}
+#end{position:absolute;inset:0;background:#fffffff5;overflow-y:auto;padding:14px 16px 20px}
+#end[hidden]{display:none}
+#end>div{max-width:760px;margin:auto}
+#end h2{margin:0 0 8px;font-size:22px;font-weight:800;line-height:1.15}
+#end button{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;gap:0 12px;border:0;background:none;text-align:right;padding:4px 0;font-size:15px}
+#end button span:nth-child(2),#end p b{font-weight:500;font-variant-numeric:tabular-nums}
+#end button i{grid-column:1/-1;height:7px;background:#8d8a84;border-radius:1px;margin-top:3px}
+#end button.mx i{background:var(--hot)}
+#end p{margin:0;display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+#end p.big{font-weight:800;font-size:19px;border-top:2px solid var(--ink)}#end p.big b{font-weight:800}
+#end small{display:block;font-size:13.5px;color:var(--mute);line-height:1.45;margin-top:8px}
+@media(max-width:620px){#hud{grid-template-columns:minmax(0,1fr)}#money{text-align:right;order:-1;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:end}#cap{grid-column:1/-1}#split{font-size:13.5px;gap:1px 12px;min-height:38px;align-content:start}#sub{min-height:41px}}
+</style></head><body>
+<header id="hud">
+ <div><h1 id="ttl">בניית השלד, שלב אחרי שלב</h1><p id="sub">בית משפחת זוננפלד, קריית מלאכי</p></div>
+ <div id="money"><div id="cap">סה"כ עלות עד כה, לפני מע"מ</div><div id="tot">0 ₪</div><div id="add">&nbsp;</div></div>
+ <div id="split"></div>
+</header>
+<main id="stage"><div id="wait">טוען את ההדמיה…</div><section id="end" hidden></section></main>
+<footer id="ctl"><div id="bar"></div><div id="btn"><button id="play" type="button">הפעלה</button><button id="again" type="button">מההתחלה</button><button id="spd" type="button">מהירות ×1</button></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+// ===== נתוני הפרויקט: מחליפים לכל בית (סכומים מוזרקים מ-build.py) =====
+// סכומים מתוך "הצעת מחיר שלד – זוננפלד.xlsx" (23.12.2026). טרקטורים הוצאו מהשלבים ומרוכזים בסוף.
+const GEO={"bW": [[11.9, 8.14, 11.9, 16.46, 0.32], [17.57, 2.76, 17.57, 4.85, 0.22, -3.4, -1.3], [17.57, 4.85, 17.57, 7.32, 0.22], [6.22, 4.85, 6.22, 2.76, 0.22, -3.4, -1.3], [6.22, 7.32, 6.22, 4.85, 0.22], [17.44, 3.0, 21.02, 3.0, 0.22, -3.4, -1.3], [2.77, 3.0, 6.35, 3.0, 0.22, -3.4, -1.3], [17.47, 2.86, 21.03, 2.86, 0.22, -3.4, -1.3], [2.76, 2.86, 6.32, 2.86, 0.22, -3.4, -1.3], [9.99, 4.9, 9.99, 8.36, 0.22], [13.79, 4.9, 13.79, 8.36, 0.22], [17.44, 5.02, 20.7, 5.02, 0.26], [3.09, 5.02, 6.35, 5.02, 0.26], [17.44, 8.34, 19.9, 8.34, 0.22], [3.89, 8.34, 6.35, 8.34, 0.22], [8.96, 6.02, 8.96, 8.36, 0.12], [14.82, 6.02, 14.82, 8.36, 0.12], [8.04, 4.9, 8.04, 7.16, 0.12], [15.74, 4.9, 15.74, 7.16, 0.12], [13.69, 5.0, 15.89, 5.0, 0.22], [7.9, 5.0, 10.1, 5.0, 0.22], [3.37, 11.42, 3.37, 12.8, 0.22], [20.41, 11.42, 20.41, 12.8, 0.22], [14.77, 8.29, 16.09, 8.29, 0.12], [7.7, 8.29, 9.02, 8.29, 0.12], [20.91, 2.76, 20.91, 4.04, 0.22, -3.4, -1.3], [2.88, 4.04, 2.88, 2.76, 0.22, -3.4, -1.3], [2.92, 4.9, 2.92, 6.12, 0.32], [20.86, 4.9, 20.86, 6.12, 0.32], [2.92, 7.1, 2.92, 8.24, 0.32], [20.86, 7.1, 20.86, 8.24, 0.32], [14.85, 16.34, 15.97, 16.34, 0.22], [7.82, 16.34, 8.94, 16.34, 0.22], [7.93, 15.42, 7.93, 16.46, 0.22], [15.85, 15.42, 15.85, 16.46, 0.22], [6.13, 7.07, 7.15, 7.07, 0.16], [16.67, 7.07, 17.69, 7.07, 0.16], [7.07, 14.14, 8.05, 14.14, 0.22], [15.75, 14.14, 16.73, 14.14, 0.22], [9.89, 8.24, 10.81, 8.24, 0.22], [13.01, 8.24, 13.91, 8.24, 0.22], [6.32, 5.0, 7.18, 5.0, 0.22], [16.61, 5.0, 17.47, 5.0, 0.22], [19.91, 8.39, 20.71, 8.39, 0.32], [3.09, 8.39, 3.89, 8.39, 0.32], [19.75, 14.14, 20.53, 14.14, 0.22], [3.26, 14.14, 4.04, 14.14, 0.22], [19.91, 10.04, 20.53, 10.04, 0.22], [3.27, 10.04, 3.89, 10.04, 0.22], [3.37, 9.94, 3.37, 10.46, 0.22], [20.41, 9.94, 20.41, 10.46, 0.22], [3.37, 13.74, 3.37, 14.26, 0.22], [20.41, 13.74, 20.41, 14.26, 0.22], [7.93, 14.04, 7.93, 14.46, 0.22], [15.85, 14.04, 15.85, 14.46, 0.22], [6.23, 8.1, 6.23, 8.46, 0.22], [17.57, 8.1, 17.57, 8.46, 0.22], [3.77, 9.84, 3.77, 10.16, 0.22], [20.01, 9.84, 20.01, 10.16, 0.22], [15.86, 7.02, 15.86, 7.18, 0.08], [7.93, 7.18, 7.93, 7.02, 0.08], [6.28, 8.46, 6.28, 8.56, 0.12], [17.52, 8.46, 17.52, 8.56, 0.12], [3.77, 8.56, 3.77, 8.66, 0.22], [20.01, 8.56, 20.01, 8.66, 0.22], [10.8, 16.34, 11.74, 16.34, 0.22], [12.05, 16.34, 12.99, 16.34, 0.22]], "bO": [[17.57, 7.32, 17.57, 8.1, 0.22, 0.0, 2.1], [6.23, 7.32, 6.23, 8.1, 0.22, 0.0, 2.1], [15.89, 5.0, 16.61, 5.0, 0.22, 2.3, 2.7], [7.93, 5.0, 7.19, 5.0, 0.22, 2.3, 2.7], [3.37, 11.42, 3.37, 10.46, 0.22, 1.06, 2.44], [3.37, 12.8, 3.37, 13.74, 0.22, 1.06, 2.44], [20.41, 11.42, 20.41, 10.46, 0.22, 1.06, 2.44], [20.41, 12.8, 20.41, 13.74, 0.22, 1.06, 2.44], [20.91, 4.04, 20.91, 4.82, 0.22, 0.0, 2.1], [2.92, 6.12, 2.92, 7.1, 0.32, 1.06, 2.44], [20.86, 6.12, 20.86, 7.1, 0.32, 1.06, 2.44], [2.87, 4.04, 2.87, 4.82, 0.22, 0.0, 2.1], [7.93, 15.42, 7.93, 14.46, 0.22, 1.06, 2.44], [15.85, 15.42, 15.85, 14.46, 0.22, 1.06, 2.44], [7.07, 14.14, 4.05, 14.14, 0.22, 0.0, 2.44], [16.73, 14.14, 19.75, 14.14, 0.22, 0.0, 2.44], [3.77, 9.84, 3.77, 8.66, 0.22, 0.0, 2.44], [20.01, 9.84, 20.01, 8.66, 0.22, 0.0, 2.44], [8.95, 16.34, 10.8, 16.34, 0.22, 1.06, 2.44], [12.99, 16.34, 14.84, 16.34, 0.22, 1.06, 2.44]], "gW": [[11.9, 8.13, 11.9, 16.45, 0.32], [3.27, 11.24, 6.91, 11.24, 0.12], [16.88, 11.24, 20.52, 11.24, 0.12], [3.48, 8.38, 6.9, 8.38, 0.12], [16.89, 8.38, 20.31, 8.38, 0.12], [9.99, 4.97, 9.99, 8.35, 0.22], [13.79, 5.09, 13.79, 8.35, 0.22], [3.49, 8.33, 6.35, 8.33, 0.22], [17.44, 8.33, 20.3, 8.33, 0.22], [9.89, 4.29, 12.47, 4.29, 0.22], [6.28, 4.89, 6.28, 7.37, 0.32], [8.04, 4.89, 8.04, 7.37, 0.12], [15.74, 4.89, 15.74, 7.37, 0.12], [17.61, 4.89, 17.61, 7.37, 0.18], [17.51, 7.37, 17.51, 4.89, 0.32], [6.18, 7.37, 6.18, 4.89, 0.18], [16.51, 4.99, 18.77, 4.99, 0.22], [5.02, 4.99, 7.28, 4.99, 0.22], [13.72, 13.08, 15.96, 13.08, 0.12], [7.83, 13.08, 10.07, 13.08, 0.12], [13.75, 10.8, 15.93, 10.8, 0.12], [7.89, 10.8, 10.07, 10.8, 0.12], [6.84, 8.25, 6.84, 10.23, 0.12], [16.94, 8.25, 16.94, 10.23, 0.12], [6.41, 12.29, 6.41, 14.25, 0.22], [17.37, 12.29, 17.37, 14.25, 0.22], [3.37, 10.25, 3.37, 11.95, 0.22], [20.41, 10.25, 20.41, 11.95, 0.22], [7.96, 10.75, 7.96, 12.29, 0.16], [15.83, 10.75, 15.83, 12.29, 0.18], [20.91, 7.05, 20.91, 8.55, 0.22], [2.88, 8.55, 2.88, 7.05, 0.22], [7.93, 12.99, 7.93, 14.45, 0.22], [15.85, 12.99, 15.85, 14.45, 0.22], [3.27, 14.13, 4.67, 14.13, 0.22], [19.13, 14.13, 20.53, 14.13, 0.22], [3.37, 12.91, 3.37, 14.25, 0.22], [20.41, 12.91, 20.41, 14.25, 0.22], [14.65, 16.33, 15.97, 16.33, 0.22], [7.82, 16.33, 9.14, 16.33, 0.22], [2.76, 4.99, 4.06, 4.99, 0.22], [19.73, 4.99, 21.03, 4.99, 0.22], [2.92, 4.89, 2.92, 6.13, 0.32], [20.87, 6.13, 20.87, 4.89, 0.32], [20.91, 4.89, 20.91, 6.11, 0.22], [2.88, 6.11, 2.88, 4.89, 0.22], [2.92, 7.09, 2.92, 8.23, 0.32], [20.87, 8.23, 20.87, 7.09, 0.32], [14.85, 4.99, 15.93, 4.99, 0.22], [5.05, 5.02, 6.13, 5.02, 0.28], [7.86, 4.99, 8.94, 4.99, 0.22], [17.66, 5.02, 18.74, 5.02, 0.28], [13.82, 10.67, 13.82, 11.73, 0.16], [9.97, 11.73, 9.97, 10.67, 0.16], [7.93, 15.41, 7.93, 16.45, 0.22], [15.85, 15.41, 15.85, 16.45, 0.22], [16.69, 7.3, 17.71, 7.3, 0.12], [6.08, 7.3, 7.1, 7.3, 0.12], [20.41, 8.33, 20.41, 9.31, 0.22], [3.38, 9.31, 3.38, 8.33, 0.22], [5.6, 14.13, 6.52, 14.13, 0.22], [17.27, 14.13, 18.19, 14.13, 0.22], [2.76, 8.43, 3.48, 8.43, 0.22], [9.99, 4.19, 9.99, 4.91, 0.22], [13.79, 4.19, 13.79, 4.91, 0.22], [20.31, 8.43, 21.03, 8.43, 0.22], [6.31, 12.39, 6.99, 12.39, 0.22], [16.8, 12.39, 17.48, 12.39, 0.22], [9.97, 12.51, 9.97, 13.15, 0.18], [13.82, 13.15, 13.82, 12.51, 0.18], [9.97, 8.35, 9.97, 8.79, 0.18], [13.82, 8.35, 13.82, 8.79, 0.16], [17.06, 14.16, 17.48, 14.16, 0.16], [6.31, 14.16, 6.73, 14.16, 0.16], [3.09, 8.38, 3.49, 8.38, 0.32], [20.3, 8.38, 20.7, 8.38, 0.32], [15.75, 14.16, 16.13, 14.16, 0.16], [9.73, 5.06, 10.11, 5.06, 0.08], [7.66, 14.16, 8.04, 14.16, 0.16], [7.93, 12.29, 7.93, 12.61, 0.22], [15.85, 12.29, 15.85, 12.61, 0.22], [15.75, 12.39, 16.05, 12.39, 0.22], [7.74, 12.39, 8.04, 12.39, 0.22], [13.7, 9.8, 13.88, 9.8, 0.08], [9.91, 9.8, 10.09, 9.8, 0.08], [9.75, 4.97, 9.91, 4.97, 0.14], [16.86, 11.16, 16.98, 11.16, 0.08], [16.86, 11.36, 16.98, 11.36, 0.08], [7.96, 7.27, 7.96, 7.39, 0.08], [15.86, 7.27, 15.86, 7.39, 0.08], [6.81, 11.16, 6.93, 11.16, 0.08], [6.81, 11.36, 6.93, 11.36, 0.08], [13.75, 4.91, 13.75, 4.97, 0.14], [10.68, 16.33, 11.74, 16.33, 0.22], [12.05, 16.33, 13.11, 16.33, 0.22]], "gO": [[18.77, 4.99, 19.73, 4.99, 0.22, 1.06, 2.44], [16.51, 4.99, 15.93, 4.99, 0.22, 1.06, 2.44], [3.37, 11.95, 3.37, 12.91, 0.22, 1.06, 2.44], [3.37, 10.25, 3.37, 9.31, 0.22, 1.06, 2.44], [20.41, 11.95, 20.41, 12.91, 0.22, 1.06, 2.44], [20.41, 10.25, 20.41, 9.31, 0.22, 1.06, 2.44], [20.91, 7.05, 20.91, 6.11, 0.22, 1.06, 2.44], [7.93, 14.45, 7.93, 15.41, 0.22, 1.06, 2.44], [15.85, 14.45, 15.85, 15.41, 0.22, 1.06, 2.44], [19.13, 14.13, 18.19, 14.13, 0.22, 1.06, 2.44], [2.92, 6.13, 2.92, 7.09, 0.32, 1.06, 2.44], [5.05, 5.02, 4.09, 5.01, 0.28, 1.06, 2.44], [7.89, 4.99, 7.29, 4.99, 0.22, 1.06, 2.44], [13.82, 10.67, 13.82, 8.79, 0.16, 0.0, 2.1], [9.97, 11.71, 9.97, 12.51, 0.18, 0.0, 2.1], [9.97, 10.67, 9.97, 8.79, 0.18, 0.0, 2.1], [16.83, 12.39, 16.05, 12.39, 0.22, 1.06, 2.44], [6.73, 14.16, 7.69, 14.16, 0.16, 1.06, 2.44], [16.13, 14.16, 17.07, 14.16, 0.16, 1.06, 2.44], [5.6, 14.13, 4.66, 14.13, 0.22, 1.06, 2.44], [13.82, 12.51, 13.82, 11.71, 0.18, 0.0, 2.1], [7.74, 12.39, 6.96, 12.39, 0.22, 1.06, 2.44], [9.15, 16.33, 10.68, 16.33, 0.22, 1.06, 2.44], [13.11, 16.33, 14.64, 16.33, 0.22, 1.06, 2.44], [8.97, 4.99, 9.9, 4.99, 0.22, 0.5, 2.44], [13.89, 4.99, 14.82, 4.99, 0.22, 0.5, 2.44]], "fW": [[8.59, 11.68, 8.59, 16.48, 0.18], [2.77, 12.01, 6.99, 12.01, 0.12], [13.64, 4.29, 17.57, 4.29, 0.22], [20.91, 9.55, 20.91, 13.46, 0.22], [12.15, 9.6, 12.15, 13.23, 0.12], [12.21, 13.23, 12.21, 16.48, 0.22], [3.08, 5.01, 6.33, 5.01, 0.26], [6.71, 13.28, 6.71, 16.48, 0.12], [6.21, 4.2, 6.21, 7.32, 0.22], [8.27, 4.2, 8.27, 7.17, 0.22], [2.87, 12.76, 2.87, 15.55, 0.22], [9.88, 8.26, 12.46, 8.26, 0.22], [9.88, 4.29, 12.45, 4.29, 0.22], [6.21, 10.02, 8.69, 10.02, 0.18], [4.08, 8.36, 6.33, 8.36, 0.22], [10.02, 6.21, 10.02, 8.38, 0.16], [12.11, 13.34, 14.24, 13.34, 0.22], [6.29, 9.94, 6.29, 12.07, 0.18], [7.49, 16.36, 9.53, 16.36, 0.22], [13.79, 4.2, 13.79, 6.13, 0.22], [19.11, 13.34, 21.02, 13.34, 0.22], [2.87, 10.28, 2.87, 12.15, 0.22], [10.12, 9.6, 10.12, 11.38, 0.12], [8.11, 8.24, 9.88, 8.24, 0.12], [2.77, 16.34, 4.46, 16.34, 0.24], [2.92, 7.09, 2.92, 8.65, 0.32], [9.77, 9.64, 11.22, 9.64, 0.12], [10.96, 16.36, 12.32, 16.36, 0.22], [13.73, 6.13, 13.73, 7.42, 0.12], [2.92, 4.89, 2.92, 6.12, 0.32], [6.11, 4.29, 7.3, 4.29, 0.22], [10.06, 11.28, 11.22, 11.28, 0.18], [9.98, 5.05, 9.98, 6.21, 0.22], [11.12, 13.06, 12.22, 13.06, 0.16], [6.11, 7.11, 7.14, 7.11, 0.12], [20.91, 7.66, 20.91, 8.68, 0.22], [11.22, 11.3, 12.22, 11.3, 0.12], [9.77, 13.06, 10.72, 13.06, 0.16], [7.72, 13.27, 8.69, 13.27, 0.16], [13.79, 7.42, 13.79, 8.38, 0.22], [9.81, 11.26, 9.81, 12.15, 0.12], [6.0, 16.36, 6.88, 16.36, 0.22], [8.59, 9.94, 8.59, 10.79, 0.18], [11.16, 10.57, 11.16, 11.38, 0.1], [3.08, 8.54, 3.87, 8.54, 0.2], [9.32, 6.09, 10.11, 6.09, 0.22], [9.98, 4.2, 9.98, 4.96, 0.22], [2.83, 4.2, 2.83, 4.89, 0.16], [2.87, 8.65, 2.87, 9.31, 0.22], [6.25, 9.39, 6.25, 9.94, 0.12], [11.15, 8.15, 11.15, 8.62, 0.12], [3.96, 8.26, 3.96, 8.68, 0.22], [10.72, 13.11, 11.12, 13.11, 0.08], [6.21, 8.1, 6.21, 8.47, 0.22], [2.87, 16.14, 2.87, 16.48, 0.22], [8.62, 9.6, 8.62, 9.94, 0.12], [7.88, 4.29, 8.21, 4.29, 0.22], [11.15, 9.49, 11.15, 9.79, 0.12], [9.77, 11.3, 10.06, 11.3, 0.12], [3.87, 8.46, 4.08, 8.46, 0.42], [9.64, 11.82, 9.79, 11.82, 0.12], [8.73, 11.78, 8.73, 11.89, 0.08], [6.71, 13.24, 6.79, 13.24, 0.08]], "fO": [[8.59, 11.68, 8.59, 10.79, 0.18, 0.0, 2.1], [13.64, 4.29, 12.45, 4.29, 0.22, 0.23, 2.44], [20.91, 9.55, 20.91, 8.68, 0.22, 0.23, 2.44], [6.21, 7.32, 6.21, 8.1, 0.22, 0.0, 2.1], [2.87, 12.76, 2.87, 12.15, 0.22, 1.06, 2.44], [2.87, 15.55, 2.87, 16.14, 0.22, 1.06, 2.44], [9.53, 16.36, 10.96, 16.36, 0.22, 1.06, 2.44], [7.49, 16.36, 6.88, 16.36, 0.22, 1.06, 2.44], [2.87, 10.28, 2.87, 9.31, 0.22, 1.06, 2.44], [4.46, 16.34, 6.0, 16.36, 0.24, 1.06, 2.44], [2.92, 7.09, 2.92, 6.12, 0.32, 1.06, 2.44], [11.16, 10.57, 11.15, 9.79, 0.1, 0.0, 2.1], [11.15, 8.62, 11.15, 9.49, 0.12, 0.0, 2.1], [7.3, 4.29, 7.88, 4.29, 0.22, 1.06, 2.44], [17.57, 4.29, 20.95, 4.29, 0.22, 1.31, 2.44], [20.91, 4.4, 20.91, 7.66, 0.22, 1.31, 2.44], [14.24, 13.34, 19.11, 13.34, 0.22, 0.0, 2.44]], "BP": [[2.81, 2.9], [2.81, 8.46], [3.27, 8.46], [3.27, 14.24], [7.85, 14.24], [7.85, 16.44], [15.94, 16.44], [15.94, 14.24], [20.52, 14.24], [20.52, 8.46], [20.98, 8.46], [20.98, 2.9], [17.33, 2.9], [17.33, 4.89], [13.68, 4.89], [13.68, 8.14], [10.11, 8.14], [10.11, 4.89], [6.46, 4.89], [6.46, 2.9]], "GPo": [[15.94, 16.44], [15.94, 14.24], [20.52, 14.24], [20.52, 8.46], [20.98, 8.46], [20.98, 4.88], [17.33, 4.88], [17.33, 4.89], [13.89, 4.89], [13.89, 4.19], [9.89, 4.19], [9.89, 4.89], [6.46, 4.89], [6.46, 4.88], [2.81, 4.88], [2.81, 8.46], [3.27, 8.46], [3.27, 14.24], [7.85, 14.24], [7.85, 16.44]], "GPh": [[[8.0, 8.15], [8.0, 5.1], [9.9, 5.1], [9.9, 8.15]], [[13.89, 5.1], [15.79, 5.1], [15.79, 8.15], [13.89, 8.15]], [[13.68, 4.4], [13.68, 8.15], [10.1, 8.15], [10.1, 4.4]]], "FPo": [[2.57, 16.25], [2.57, 17.76], [21.19, 17.76], [21.19, 12.97], [21.01, 12.97], [21.01, 4.19], [9.89, 4.19], [9.89, 4.21], [6.11, 4.21], [6.11, 4.92], [2.87, 4.92], [2.87, 8.41], [2.77, 8.41], [2.77, 16.25]], "FPh": [[[13.68, 4.4], [13.68, 8.15], [10.1, 8.15], [10.1, 4.4]]], "RP": [[12.12, 16.46], [12.12, 13.17], [21.01, 13.17], [21.01, 4.2], [13.86, 4.2], [13.86, 8.35], [9.9, 8.35], [9.9, 5.6], [8.22, 5.6], [8.22, 4.2], [2.77, 4.2], [2.77, 16.46]], "UP": [[9.9, 4.2], [9.9, 8.35], [13.86, 8.35], [13.86, 4.2]], "RW": [[2.77, 4.29, 21.01, 4.29, 0.2], [20.91, 4.2, 20.91, 13.17, 0.2], [21.01, 13.07, 12.12, 13.07, 0.2], [12.02, 13.17, 12.02, 16.46, 0.2], [12.12, 16.36, 2.77, 16.36, 0.2], [2.87, 16.46, 2.87, 4.2, 0.2]], "UW": [[9.9, 4.29, 13.86, 4.29, 0.2], [13.86, 8.25, 9.9, 8.25, 0.2], [10.0, 8.35, 10.0, 4.2, 0.2], [13.76, 4.2, 13.76, 4.45, 0.2], [13.76, 5.35, 13.76, 8.35, 0.2], [13.76, 4.45, 13.76, 5.35, 0.2]], "PIT": [[22.98, 3.8], [22.98, 0.9], [15.33, 0.9], [15.33, 2.89], [8.46, 2.89], [8.46, 0.9], [0.81, 0.9], [0.81, 3.8], [0.004, 3.8], [0.02, 19.51], [23.78, 19.42], [23.78, 3.8]], "YARD": [[2.77, 2.9], [6.32, 2.9], [6.32, 5.0], [2.77, 5.0]], "fences": [[0.1, 19.5, 0.1, 11.42, 0.2, -3.35, -2.4], [0.1, 11.42, 0.1, 7.33, 0.2, -3.35, -2.4], [0.1, 7.33, 0.1, 1.53, 0.2, -1.2, -0.05], [0.1, 1.53, 0.1, 0.0, 0.2, -1.2, 0.48], [23.68, -0.85, 23.68, 0.58, 0.2, -1.2, 0.65], [23.68, 0.58, 23.68, 4.9, 0.2, -1.2, 0.42], [23.68, 4.9, 23.68, 8.41, 0.2, -1.2, 0.42], [23.68, 8.41, 23.68, 19.42, 0.2, -3.35, -1.83], [0.0, 19.45, 3.0, 19.45, 0.2, -3.35, -1.83], [3.0, 19.45, 9.88, 19.45, 0.2, -3.35, -2.83], [9.88, 19.45, 13.88, 19.45, 0.2, -3.35, -1.83], [13.88, 19.45, 20.76, 19.45, 0.2, -3.35, -2.83], [20.76, 19.45, 23.78, 19.45, 0.2, -3.35, -1.83], [1.57, 3.95, 1.57, 4.8, 0.2, -3.3, -1.1], [1.57, 4.8, 1.57, 8.32, 0.2, -3.3, -1.1], [1.67, 3.85, 2.77, 3.85, 0.2, -3.3, -1.1], [22.22, 3.95, 22.22, 4.8, 0.2, -3.3, -1.1], [22.22, 4.8, 22.22, 8.32, 0.2, -3.3, -1.1], [22.12, 3.85, 21.02, 3.85, 0.2, -3.3, -1.1]], "ST": [[9.45, 8.1, 9.45, 5.75, -3.25, -1.71, 9, 0.9], [8.48, 5.75, 8.48, 8.1, -1.71, -0.15, 10, 0.95], [14.34, 8.1, 14.34, 5.75, -3.25, -1.71, 9, 0.9], [15.31, 5.75, 15.31, 8.1, -1.71, -0.15, 10, 0.95]], "SS": [[0.8, 8.32, 0.8, 4.8, -3.3, -1.27, 12, 1.35], [22.99, 8.32, 22.99, 4.8, -3.3, -1.27, 12, 1.35], [11.9, 1.35, 11.9, 2.25, -1.3, -0.8, 3, 4.0]], "TODO": [[20.9, 1.47, 0.5], [2.86, 2.14, 0.5], [7.37, 1.96, 0.5], [11.88, 1.8, 0.5], [16.39, 1.64, 0.5], [6.01, 3.23, 0.5], [17.75, 3.08, 0.5], [2.86, 3.87, 0.5], [20.9, 3.87, 0.5], [0.71, 5.02, 0.5], [3.06, 5.25, 0.5], [6.01, 5.25, 0.7], [9.98, 4.87, 0.5], [13.78, 4.87, 0.7], [17.75, 5.25, 0.5], [20.7, 5.25, 0.5], [22.93, 5.02, 0.5], [10.18, 8.47, 0.6], [13.78, 8.27, 0.7], [1.46, 9.21, 0.5], [3.11, 8.62, 0.7], [6.01, 8.57, 0.7], [11.88, 8.67, 0.6], [17.75, 8.57, 0.6], [20.7, 8.62, 0.6], [22.26, 9.21, 0.5], [3.36, 11.95, 0.5], [11.88, 11.77, 0.7], [20.4, 11.95, 0.5], [11.88, 13.17, 0.7], [3.61, 14.37, 0.5], [7.12, 14.37, 0.6], [8.32, 14.37, 0.6], [15.44, 14.37, 0.6], [16.64, 14.37, 0.6], [20.15, 14.37, 0.5], [3.01, 16.57, 0.5], [8.19, 16.57, 0.5], [11.28, 16.57, 0.6], [12.48, 16.57, 0.6], [15.57, 16.57, 0.5], [20.75, 16.57, 0.5]], "PG": [[8.27, 4.34, 9.9, 4.34, 0.2], [13.86, 4.29, 15.04, 4.29, 0.2], [8.27, 9.64, 15.04, 9.64, 0.2], [8.27, 4.24, 8.27, 9.64, 0.2], [15.04, 4.19, 15.04, 9.64, 0.2], [8.27, 8.24, 15.04, 8.24, 0.2], [8.27, 5.56, 9.9, 5.56, 0.2], [8.27, 6.45, 9.9, 6.45, 0.2], [8.27, 7.35, 9.9, 7.35, 0.2], [13.86, 5.27, 15.04, 5.27, 0.2], [13.86, 6.26, 15.04, 6.26, 0.2], [13.86, 7.25, 15.04, 7.25, 0.2], [9.99, 8.34, 9.99, 9.54, 0.2], [10.94, 8.34, 10.94, 9.54, 0.2], [11.89, 8.34, 11.89, 9.54, 0.2], [12.84, 8.34, 12.84, 9.54, 0.2], [13.79, 8.34, 13.79, 9.54, 0.2]], "PO": [[8.17, 4.31, 8.37, 4.31, 0.2], [14.94, 4.31, 15.14, 4.31, 0.2], [8.17, 9.64, 8.37, 9.64, 0.2], [14.94, 9.64, 15.14, 9.64, 0.2]], "LEAN": [[0.1, 4.8], [0.1, 19.4], [23.7, 19.4], [23.7, 4.8], [21.98, 4.8], [21.98, 1.9], [16.33, 1.9], [16.33, 3.89], [12.68, 3.89], [12.68, 7.14], [11.11, 7.14], [11.11, 3.89], [7.46, 3.89], [7.46, 1.9], [1.81, 1.9], [1.81, 4.8]], "YARDS": [[[2.77, 3.95], [1.67, 3.95], [1.67, 8.32], [0.0, 8.32], [0.02, 19.51], [23.78, 19.42], [23.78, 8.32], [22.118, 8.32], [22.118, 3.95], [21.018, 3.95], [21.018, 5.0], [21.018, 8.32], [20.98, 8.32], [20.98, 8.46], [20.52, 8.46], [20.52, 14.24], [20.518, 14.24], [15.94, 14.24], [15.94, 16.44], [15.86, 16.44], [7.93, 16.44], [7.85, 16.44], [7.85, 14.24], [3.27, 14.24], [3.27, 10.0], [3.27, 8.55], [3.27, 8.46], [2.81, 8.46], [2.81, 8.32], [2.77, 8.32], [2.77, 5.0]]], "NORTH": [[[2.77, 3.95], [2.77, 2.9], [2.81, 2.9], [6.32, 2.9], [6.46, 2.9], [6.46, 4.88], [17.33, 4.88], [17.33, 2.9], [17.468, 2.9], [20.98, 2.9], [21.018, 2.9], [21.018, 3.95], [22.118, 3.95], [22.118, 4.88], [22.318, 4.88], [22.318, 4.8], [23.668, 4.8], [23.668, 4.88], [23.78, 4.88], [23.78, -0.85], [0.0, 0.0], [0.0, 4.88], [0.12, 4.88], [0.12, 4.8], [1.47, 4.8], [1.47, 4.88], [1.67, 4.88], [1.67, 3.95]]]};
+const SUM={"dig":{"sum":63950.04,"concrete":0,"steel":0,"pump":0,"labor":0,"block":0,"m3":0,"ton":0,"days":0},"piles":{"sum":166694.88,"concrete":52274.06,"steel":54546.84,"pump":14923.98,"labor":21600,"block":0,"m3":130.69,"ton":13.64,"days":18},"lean":{"sum":14452.91,"concrete":6052.91,"steel":0,"pump":0,"labor":8400,"block":0,"m3":15.13,"ton":0,"days":7},"bslab":{"sum":178619.27,"concrete":31113.07,"steel":32465.81,"pump":3872.39,"labor":111168,"block":0,"m3":77.78,"ton":8.12,"days":92.64},"bwall":{"sum":224919.18,"concrete":29505.78,"steel":30788.64,"pump":3731.76,"labor":159498,"block":0,"m3":73.76,"ton":7.7,"days":132.91},"gslab":{"sum":163567.5,"concrete":24066.65,"steel":25113.02,"pump":3255.83,"labor":111132,"block":0,"m3":60.17,"ton":6.28,"days":92.61},"gwall":{"sum":213039.07,"concrete":23055.52,"steel":24057.94,"pump":3167.36,"labor":158952,"block":0,"m3":57.64,"ton":6.01,"days":132.46},"fslab":{"sum":224304.56,"concrete":35506.02,"steel":37049.76,"pump":4256.78,"labor":147492,"block":0,"m3":88.77,"ton":9.26,"days":122.91},"fwall":{"sum":235918.13,"concrete":16098.83,"steel":16798.78,"pump":2558.65,"labor":197472,"block":0,"m3":40.25,"ton":4.2,"days":164.56},"roof":{"sum":221684.55,"concrete":31286.07,"steel":32646.34,"pump":5037.53,"labor":152714.61,"block":0,"m3":78.22,"ton":8.16,"days":127.26},"dev":{"sum":305536.61,"concrete":48185.0,"steel":43948.8,"pump":7135.29,"labor":206267.52,"block":0,"m3":120.46,"ton":10.99,"days":171.89},"fence":{"sum":65777.52,"concrete":8921.5,"steel":9309.39,"pump":1930.63,"labor":45616.01,"block":0,"m3":22.3,"ton":2.33,"days":38.01},"uroof":{"sum":36871.49,"concrete":6915.41,"steel":7216.08,"pump":3000,"labor":19740,"block":0,"m3":17.29,"ton":1.8,"days":16.45},"_m":{"cost":2145335.71,"tractor":30000.0,"err":150173.5,"prof":459101.84,"errPct":7,"profPct":20,"vatPct":18}},MK=SUM._m,ni=v=>Math.round(v).toLocaleString("en-US");
+// d=משך בשניות, cam=[x,y,z, רדיוס, סיבוב, גובה מבט]
+const ST=[
+ {k:"site",n:"השטח",s:'אורך 23.78 מ\', רוחב 19.5 מ\', שטח 472.8 מ"ר',miss:"חישוף, גידור, פינוי והריסה: מחיר חסר",d:5,cam:[11.9,9.5,-1,18,-6,48]},
+ {k:"dig",n:"חפירה ופינוי במפלס המרתף",s:'בטון רזה + 1 מ\' מסביב: 423 מ"ר × עומק ממוצע 1.6 מ\' = 677 מ"ק, ועוד 5% תפיחה = 711 מ"ק. 90 ₪ למ"ק כולל פינוי',miss:"סימון: מחיר חסר",d:8,cam:[11.9,10,-2.5,17,14,44]},
+ {k:"piles",n:"קידוח ויציקת כלונסאות",s:'42 כלונסאות, Ø50/60/70, עומק 11–12 מ\', קידוח 467 מ"א בחול × 50 ₪',d:13,cam:[11.9,9.5,-5.5,18,22,30]},
+ {k:"lean",n:"ארגזי פוליביד ובטון רזה",s:'קודם ארגזי פוליביד 25 ס"מ בכל שטח הבטון הרזה, 263 מ"ר, ואז בטון רזה 5 ס"מ',miss:"ארגזי פוליביד ומסגרת: מחיר חסר",d:6,cam:[11.9,9.5,-3,14,8,50]},
+ {k:"bslab",n:"יציקת רצפת מרתף",s:'שטח 185.3 מ"ר, עובי 22 ס"מ, קורות וראשי כלונסאות',d:6,cam:[11.9,9.6,-3,13,-6,52]},
+ {k:"bwall",n:"בניית מעטפת המרתף",s:'קירות בטון 81.7 מ"א, גובה 3.00 מ\', עמודים ומחיצות',miss:"בלוק 20: מחיר חסר",d:6,cam:[11.9,9.6,-1.5,13.5,26,38]},
+ {k:"gslab",n:"יציקת רצפת קומת קרקע",s:'שטח 185.2 מ"ר, עובי 25 ס"מ, כולל מדרגות מהמרתף',d:5.5,cam:[11.9,9.6,-.5,13,2,48]},
+ {k:"gwall",n:"בניית מעטפת קומת קרקע",s:'קירות בטון, עמודים ובלוקים. גובה 2.90 מ\'',miss:"בלוק 20: מחיר חסר",d:6,cam:[11.9,9.6,1,14,34,34]},
+ {k:"fslab",n:"יציקת רצפת קומה א'",s:'שטח 245.8 מ"ר כולל מרפסת, עובי 30 ס"מ',d:5.5,cam:[11.9,10,2,14,8,44]},
+ {k:"fwall",n:"בניית מעטפת קומה א'",s:'קירות בטון, עמודים ובלוקים. גובה 3.35 מ\'',miss:"בלוק 20: מחיר חסר",d:5.5,cam:[11.9,10,3,14.5,42,32]},
+ {k:"roof",n:"יציקת הגג והמעקות",s:'גג 175.7 מ"ר, עובי 25 ס"מ, מעקות בטון 69.3 מ"א',miss:"קונסטרוקציית פלדה: מחיר חסר",d:6,cam:[11.9,10,3.5,15,12,40]},
+ {k:"uroof",n:"חדר יציאה לגג ופרגולת בטון",s:'קירות החדר, גג עליון 16.5 מ"ר ופרגולת בטון 20/30, 41.6 מ"א',d:6,cam:[11.6,6.9,8.2,8.5,32,34]},
+ {k:"dev",n:"פיתוח על כלונסאות",s:'חצרות מרתף 154.5 מ"ר, חצר צפונית 109.3 מ"ר, מדרגות חוץ',miss:"ארגזי פוליביד ופיתוח לא מבוסס: מחיר חסר",d:6.5,cam:[11.9,10,-2,21,10,74]},
+ {k:"fence",g:1,n:"גדרות וקירות תמך",s:'74.5 מ"א קירות, נפח 22.3 מ"ק',miss:"יסודות גדר: אין פרט מהנדס",d:5,cam:[11.9,10,0,18.5,150,30]},
+ {k:"trac",n:"כללי: עבודות טרקטור",s:'15 ימים × 2,000 ₪: קידוח 9, רצפה 2, גדרות 2, סוף הבנייה 2',d:5,cam:[6,9.5,0,19,-30,28],amt:MK.tractor},
+ {k:"err",m:1,n:"אחוז טעות קבלן "+MK.errPct+"%",s:MK.errPct+'% מעלות של '+ni(MK.cost)+' ₪',d:5,cam:[-6,9.5,4.6,11.5,-32,15],amt:MK.err},
+ {k:"prof",m:1,n:"רווח קבלן "+MK.profPct+"%",s:MK.profPct+'% מהעלות כולל הטעות, '+ni(MK.cost+MK.err)+' ₪',d:6.5,cam:[-6,9.5,5.4,12,-26,15],amt:MK.prof},
+ {k:"end",n:"הבית הושלם",s:'סיכום השלבים. נגיעה בשלב חוזרת אליו',d:5,cam:[11.9,9.5,1,19,40,28]}
+];
+let T=0;ST.forEach(s=>{s.t0=T;T+=s.d;s.t1=T;s.v=SUM[s.k]||{sum:0};s.a=s.amt||s.v.sum||0});
+const at=k=>ST.find(s=>s.k===k), COST=ST.filter(s=>!s.m).reduce((a,s)=>a+s.a,0);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ease=x=>{x=cl(x);return x*x*(3-2*x)}, out=x=>1-(1-cl(x))**3;
+const nf=v=>Math.round(v).toLocaleString("en-US");
+
+// ===== מנוע: לא משנים =====
+// ---------- סצנה ----------
+const box=$("stage");let R;
+try{R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:/film/.test(location.hash)})}catch(e){$("wait").textContent="הדפדפן הזה לא מצליח להציג תלת־ממד. נסה לפתוח את העמוד בכרום או בספארי."}
+if(R){
+R.localClippingEnabled=true;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+box.prepend(R.domElement);
+const SC=new THREE.Scene(),SKY=0xf3ece0;SC.background=new THREE.Color(SKY);SC.fog=new THREE.Fog(SKY,60,150);
+const cam=new THREE.PerspectiveCamera(32,1,.5,400);
+SC.add(new THREE.HemisphereLight(0xffffff,0xb08a5c,.62));
+const sun=new THREE.DirectionalLight(0xfff3e0,.72);sun.position.set(-20,34,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;
+Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:90});SC.add(sun);
+const P=(x,y,z)=>new THREE.Vector3(x-11.9,z,y-9.5);
+const HOT=new THREE.Color(0xff7a24);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.95},o));
+const upd=[];                      // כל אובייקט מונפש הוא פונקציה של הזמן, ולכן אפשר לדלג לכל רגע
+const on=(o,t0)=>upd.push(t=>{o.visible=t>=t0});
+const mats={};
+function smat(k,c){                // חומר לכל שלב: כתום בזמן העבודה, בטון אפור כשהשלב נגמר
+  const id=k+c;if(mats[id])return mats[id];const m=mats[id]=M(c),b=new THREE.Color(c),s=at(k);
+  upd.push(t=>m.color.copy(HOT).lerp(b,ease((t-s.t1+1.1)/1.3)));return m}
+const CON=0xbdbab3,WAL=0xd3d0c8,BLK=0x55524d;
+const shp=(p,holes)=>{const f=(o,a)=>a.forEach((q,i)=>o[i?"lineTo":"moveTo"](q[0]-11.9,-(q[1]-9.5)));const s=new THREE.Shape();f(s,p);(holes||[]).forEach(h=>{const g=new THREE.Path();f(g,h);s.holes.push(g)});return s};
+const ext=(p,top,th,m,holes)=>{const o=new THREE.Mesh(new THREE.ExtrudeGeometry(shp(p,holes),{depth:th,bevelEnabled:false}),m);o.rotation.x=-Math.PI/2;o.position.y=top-th;o.castShadow=o.receiveShadow=true;SC.add(o);return o};
+const rect=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d]];
+// תיבה שהבסיס שלה בנקודת האפס, כדי שתגדל כלפי מעלה
+function bx(ax,ay,bX,bY,w,z0,z1,m){const L=Math.hypot(bX-ax,bY-ay),g=new THREE.BoxGeometry(L,z1-z0,w);g.translate(0,(z1-z0)/2,0);
+  const o=new THREE.Mesh(g,m);o.position.copy(P((ax+bX)/2,(ay+bY)/2,z0));o.rotation.y=-Math.atan2(bY-ay,bX-ax);o.castShadow=o.receiveShadow=true;SC.add(o);return o}
+const grow=(o,t0,d)=>upd.push(t=>{const p=out((t-t0)/d);o.visible=p>.001;o.scale.y=Math.max(p,.001)});
+// יציקה שמתקדמת על הרצפה משמאל לימין
+function pour(o,t0,d,x0,x1){const pl=new THREE.Plane(new THREE.Vector3(-1,0,0),0),b=o.material;const m=o.material=b.clone();m.clippingPlanes=[pl];m.clipShadows=true;m.side=THREE.DoubleSide;
+  upd.push(t=>{const p=cl((t-t0)/d);o.visible=p>0;m.color.copy(b.color);pl.constant=x0-11.9+(x1-x0)*p+.01})}
+function line(p,z,t0,d,c=0x1c1a17){const v=p.concat([p[0]]);const segs=[];let L=0;for(let i=0;i<p.length;i++)L+=Math.hypot(v[i+1][0]-v[i][0],v[i+1][1]-v[i][1]);
+  let a=0;const m=new THREE.MeshBasicMaterial({color:c});for(let i=0;i<p.length;i++){const l=Math.hypot(v[i+1][0]-v[i][0],v[i+1][1]-v[i][1]),g=new THREE.BoxGeometry(l,.05,.13);g.translate(l/2,0,0);
+    const o=new THREE.Mesh(g,m);o.position.copy(P(v[i][0],v[i][1],z));o.rotation.y=-Math.atan2(v[i+1][1]-v[i][1],v[i+1][0]-v[i][0]);SC.add(o);const s=a/L,e=l/L;a+=l;
+    upd.push(t=>{const q=cl((cl((t-t0)/d)-s)/e);o.visible=q>0;o.scale.x=Math.max(q,.001)});segs.push(o)}return segs}
+// כיתוב
+const flats=[];
+function tex(txt,big,plate){const c=document.createElement("canvas"),x=c.getContext("2d"),F=n=>`800 ${n}px Rubik, sans-serif`;x.font=F(120);const ls=txt.split("\n"),w=Math.max(...ls.map(l=>x.measureText(l).width))+(plate?90:30);
+  c.width=Math.min(2048,Math.ceil(w));c.height=ls.length*140+(plate?50:10);const y=c.getContext("2d");if(plate){y.fillStyle="#fff";y.beginPath();y.rect(0,0,c.width,c.height);y.fill()}
+  y.font=F(120);y.fillStyle="#1c1a17";y.textAlign="center";y.textBaseline="middle";y.direction="rtl";ls.forEach((l,i)=>y.fillText(l,c.width/2,c.height/2+(i-(ls.length-1)/2)*140));
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return[t,c.width/c.height,ls.length]}
+function flat(txt,x,y,z,h,t0,t1){const[t,r,n]=tex(txt),m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}),g=new THREE.PlaneGeometry(h*n*r,h*n);g.rotateX(-Math.PI/2);
+  const o=new THREE.Mesh(g,m);o.position.copy(P(x,y,z));o.renderOrder=4;SC.add(o);flats.push(o);upd.push(q=>{m.opacity=ease((q-t0)/.5)*(1-ease((q-t1)/.5));o.visible=m.opacity>.01})}
+function sign(txt,x,y,z,h,t0,t1){const[t,r,n]=tex(txt,0,1),m=new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}),o=new THREE.Sprite(m);o.scale.set(h*n*r,h*n,1);o.position.copy(P(x,y,z));o.renderOrder=20;SC.add(o);
+  upd.push(q=>{m.opacity=ease((q-t0)/.4)*(1-ease((q-t1)/.4));o.visible=m.opacity>.01})}
+
+// ===== גאומטריה של הפרויקט: מחליפים לכל בית =====
+function build(){
+// ---------- קרקע ----------
+const G=-1.2,FLOOR=-3.87,pit=GEO.PIT;
+const plot=[[0,0],[.02,19.51],[23.78,19.42],[23.78,-.85]],earth=M(0xd2bd9c),dirt=M(0xb89d79),deep=M(0x8c6d4a,{side:THREE.DoubleSide});
+const out_=new THREE.Mesh(new THREE.ShapeGeometry(shp(rect(-160,-160,190,180),[plot])),earth);out_.rotation.x=-Math.PI/2;out_.position.y=G;out_.receiveShadow=true;SC.add(out_);
+const pm=new THREE.Mesh(new THREE.ShapeGeometry(shp(plot,[pit])),dirt);pm.rotation.x=-Math.PI/2;pm.position.y=G;pm.receiveShadow=true;SC.add(pm);
+const plug=new THREE.Mesh(new THREE.ShapeGeometry(shp(pit)),dirt.clone());plug.rotation.x=-Math.PI/2;plug.receiveShadow=true;SC.add(plug);
+const sd=[];pit.forEach((a,i)=>{const b=pit[(i+1)%pit.length],A=P(a[0],a[1],G),B=P(b[0],b[1],G),C=P(b[0],b[1],FLOOR-.05),D=P(a[0],a[1],FLOOR-.05);[A,B,C,A,C,D].forEach(v=>sd.push(v.x,v.y,v.z))});
+const sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.Float32BufferAttribute(sd,3));sg.computeVertexNormals();const sides=new THREE.Mesh(sg,deep);sides.receiveShadow=true;SC.add(sides);
+const dg=at("dig"),DA=dg.t0+1.4,DB=dg.t1-1.6;const pz=t=>{const u=cl((t-DA)/(DB-DA))*4,k=Math.floor(Math.min(u,3.999)),f=u-k;return G+(FLOOR-G)*(k+ease(f/.8))/4};
+upd.push(t=>{plug.position.y=pz(t);sides.visible=t>DA;plug.material.color.setHex(0xb89d79).lerp(new THREE.Color(0x8a6038),ease((t-DA)/2))});
+line(pit,G+.06,dg.t0+.2,1.1,0xff7a24);
+// מחפר: נוסע בנחשון על פני החפירה, הזרוע חופרת ומסתובבת למשאית
+const exc=new THREE.Group(),ey=M(0xf2a900),ed=M(0x2e2c29),eb=(w,h,d,x,y,z,m,g=exc)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+eb(3.2,.55,.6,0,.28,.95,ed);eb(3.2,.55,.6,0,.28,-.95,ed);const eUp=new THREE.Group();eUp.position.y=.6;exc.add(eUp);
+eb(2.6,1.0,2.2,-.3,.55,0,ey,eUp);eb(1.0,1.0,.9,.55,1.45,.55,ed,eUp);eb(.9,.7,1.6,-1.5,.4,0,ed,eUp);
+const eBoom=new THREE.Group();eBoom.position.set(.9,1.0,-.3);eUp.add(eBoom);eb(3.6,.35,.35,1.8,0,0,ey,eBoom);eBoom.rotation.z=.55;
+const eArm=new THREE.Group();eArm.position.set(3.6,0,0);eBoom.add(eArm);eb(2.6,.28,.28,1.3,0,0,ey,eArm);eArm.rotation.z=-1.7;
+const bkt=new THREE.Group();bkt.position.set(2.6,0,0);eArm.add(bkt);eb(.8,.7,.9,.2,-.2,0,ed,bkt);SC.add(exc);
+const EXR=[[4,3],[20,3],[20,8],[4,8],[4,13],[20,13],[20,17],[4,17]],EL=[];let eL=0;for(let i=0;i<EXR.length-1;i++){const d=Math.hypot(EXR[i+1][0]-EXR[i][0],EXR[i+1][1]-EXR[i][1]);EL.push(d);eL+=d}
+const ePos=f=>{let s=cl(f)*eL;for(let i=0;i<EL.length;i++){if(s<=EL[i]||i==EL.length-1){const q=cl(s/EL[i]),a=EXR[i],b=EXR[i+1];return[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,Math.atan2(b[1]-a[1],b[0]-a[0])]}s-=EL[i]}};
+upd.push(t=>{exc.visible=t>dg.t0+.9&&t<dg.t1-.3;if(!exc.visible)return;const f=(t-DA)/(DB-DA),[x,y,h]=ePos(f),v=P(x,y,pz(t));exc.position.copy(v);exc.rotation.y=-h;
+  const c=(t*1.1)%1;eUp.rotation.y=c<.5?0:Math.sin((c-.5)*2*Math.PI)*1.6;eBoom.rotation.z=.55+Math.sin(c*2*Math.PI)*.25;eArm.rotation.z=-1.7+Math.sin(c*2*Math.PI+1)*.45;bkt.rotation.z=Math.sin(c*2*Math.PI+2)*.6});
+// משאית: נכנסת, מועמסת ויוצאת עם אדמה
+const trk=new THREE.Group(),tWh=M(0xe8e4dc),trR=M(0xc9452b),tkb=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;trk.add(o);return o};
+tkb(5.2,.4,2.2,0,.7,0,ed);tkb(1.6,1.6,2.2,2.9,1.5,0,tWh);tkb(3.8,1.3,2.3,-.5,1.55,0,trR);const tLoad=tkb(3.4,.6,2.0,-.5,2.3,0,M(0x8a6038));
+[[-2,1.15],[-2,-1.15],[1,1.15],[1,-1.15],[3,1.15],[3,-1.15]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.4,14),ed);w.rotation.x=Math.PI/2;w.position.set(x,.5,z);trk.add(w)});SC.add(trk);
+upd.push(t=>{trk.visible=t>dg.t0+.9&&t<dg.t1;if(!trk.visible)return;const c=((t-dg.t0-.9)/2.2)%1,x=c<.25?-12+ease(c/.25)*18:c<.7?6:6+ease((c-.7)/.3)*26;trk.position.copy(P(x,-3.6,G));tLoad.visible=c>.45;tLoad.scale.y=Math.max(.05,cl((c-.45)/.25))});
+for(let i=1;i<=4;i++){const v=Math.round(677*i/4);sign(v+" מתוך 677 מ\"ק",11.9,9.5,1.4,1.4,DA+(i-1)*(DB-DA)/4,i<4?DA+i*(DB-DA)/4:dg.t1-.2)}
+flat("711 מ\"ק עם תפיחה",11.9,9.6,FLOOR+.06,2.2,dg.t1-1.4,dg.t1+.2);
+const si=at("site");
+line(plot,G+.04,.4,2.4,0xd9480f);
+flat("472.8 מ\"ר",11.9,9.6,G+.05,2.1,2.4,si.t1-.3);flat("23.78 מ'",11.9,18.6,G+.05,1.5,1.2,si.t1-.3);flat("19.5 מ'",22.6,9.4,G+.05,1.5,1.7,si.t1-.3);
+// ---------- כלונסאות: 42, מתוכנית k-1 ----------
+const TODO=GEO.TODO,PL=11;
+const inPit=([x,y])=>{let c=false;for(let i=0,j=pit.length-1;i<pit.length;j=i++){const a=pit[i],b=pit[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const pl=at("piles"),N=TODO.length,DR=pl.d-3.4,tk=DR/N,X=o=>new THREE.MeshBasicMaterial(Object.assign({transparent:true,depthTest:false,depthWrite:false},o));
+const holeM=X({color:0x3a2614,opacity:.42}),conM=X({color:0xff7a24,opacity:.85}),dm=M(0x9b978f);
+TODO.forEach((p,i)=>{const t0=pl.t0+.6+i*tk,v=P(p[0],p[1],inPit(p)?FLOOR:G),r=p[2]/2;
+  const cyl=(r,m,ro)=>{const g=new THREE.CylinderGeometry(r,r,PL,20);g.translate(0,-PL/2,0);const o=new THREE.Mesh(g,m);o.position.copy(v);o.renderOrder=ro;SC.add(o);return o};
+  const h=cyl(r+.02,holeM,6),c=cyl(r,conM.clone(),7),k=new THREE.Mesh(new THREE.CylinderGeometry(r+.06,r+.06,.05,24),M(0x2b1a0d));k.position.copy(v);k.position.y+=.03;SC.add(k);
+  const hp=inPit(p),cap=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.06,20),dm);SC.add(cap);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(r+.28,.14,8,24),deep);ring.rotation.x=Math.PI/2;ring.position.copy(v);SC.add(ring);
+  const c0=pl.t0+.6+DR+.2+i*.02;
+  upd.push(t=>{const d=out((t-t0)/(tk*.8)),f=1-ease((t-pl.t1+.5)/.6);h.visible=d>0&&f>0;h.scale.y=Math.max(d,.001);holeM.opacity=.42*f;
+    const q=ease((t-c0)/1.2);c.visible=q>0&&f>0;c.scale.y=Math.max(q,.001);c.position.y=v.y-PL*(1-q);c.material.opacity=.85*f;
+    k.visible=d>.05&&t<pl.t1;k.material.color.setHex(q>.95?0x9b978f:0x2b1a0d);ring.visible=d>.1&&t<c0+.9;
+    cap.position.set(v.x,v.y+.03,v.z);cap.visible=t>=pl.t1&&t<at("dev").t0+2})});
+const rig=new THREE.Group(),yl=M(0xf2a900),dk=M(0x2e2c29),bb=(w,h,d,x,y,z,m,g=rig)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+bb(2.6,.5,.4,1.9,.25,.75,dk);bb(2.6,.5,.4,1.9,.25,-.75,dk);bb(2.2,1.1,1.6,2,1.05,0,yl);bb(.8,.8,.7,1.2,1.9,.4,dk);bb(.3,6.4,.35,.45,3.4,0,yl);bb(.9,.25,.3,.9,2.4,0,yl);
+const aug=new THREE.Group();const rod=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,5.6,10),dk);rod.position.y=2.9;aug.add(rod);
+for(let i=0;i<14;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.04,16),dk);d.position.y=.2+i*.32;d.rotation.z=.28;aug.add(d)}rig.add(aug);SC.add(rig);
+upd.push(t=>{const u=(t-pl.t0-.6)/tk,i=cl(Math.floor(u),0,N-1),f=cl(u-i),a=TODO[Math.max(0,i-1)],b=TODO[i],m=ease(f/.3);rig.visible=t>pl.t0-.1&&t<pl.t0+DR+1;
+  const v=P(a[0]+(b[0]-a[0])*m,a[1]+(b[1]-a[1])*m,inPit(b)?FLOOR:G);rig.position.copy(v);rig.rotation.y=b[0]>12?Math.PI*.85:.2;
+  aug.rotation.y=t*22;aug.position.y=.1+(1-Math.sin(cl((f-.25)/.75)*Math.PI))*.9});
+for(let i=1;i<=N;i++)sign(i+" מתוך "+N,11.9,9.5,1.6,1.5,pl.t0+.6+(i-1)*tk-.02-.1,i<N?pl.t0+.6+i*tk-.1:pl.t0+.6+DR);
+sign("יציקת 130.7 מ\"ק בטון",11.9,9.5,1.6,1.35,pl.t0+.6+DR+.3,pl.t1-.5);
+// ---------- ארגזי פוליביד ואז בטון רזה, בכל שטח הבטון הרזה ----------
+const le=at("lean"),BP=GEO.BP,LN=GEO.LEAN;
+const inL=(x,y)=>{let c=false;for(let i=0,j=LN.length-1;i<LN.length;j=i++){const a=LN[i],b=LN[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const foam=M(0xe9eef2),fz=FLOOR+.02,tiles=[];for(let x=0;x<24;x+=2.4)for(let y=0;y<19.6;y+=1.25){const x2=x+2.4,y2=y+1.25;if(inL(x+.05,y+.05)&&inL(x2-.05,y+.05)&&inL(x+.05,y2-.05)&&inL(x2-.05,y2-.05))tiles.push([x,y,x2,y2])}
+tiles.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(([x,y,x2,y2],i)=>{const o=bx(x+.02,(y+y2)/2,x2-.02,(y+y2)/2,y2-y-.04,0,.25,foam),t0=le.t0+.3+i/tiles.length*2.1;upd.push(t=>{const p=out((t-t0)/.45);o.visible=p>0;o.position.y=fz+(1-p)*2.2})});
+flat("ארגזי פוליביד 263 מ\"ר",11.9,10,fz+.45,1.3,le.t0+1.2,le.t0+2.9);
+const lm=ext(LN,FLOOR+.28,.05,smat("lean",0xaaa69d));pour(lm,le.t0+2.9,1.6,0,24);flat("בטון רזה 263 מ\"ר",11.9,10,FLOOR+.36,1.3,le.t0+3.6,le.t1-.1);
+// ---------- רצפות ----------
+function slab(k,p,z,th,x0,x1,txt,lx,ly,h,holes){const s=at(k);const L=line(p,z+.03,s.t0+.1,1.2);const o=ext(p,z,th,smat(k,CON),holes);pour(o,s.t0+1.1,2.6,x0,x1);
+  L.forEach(l=>upd.push(t=>{if(t>s.t1+.3)l.visible=false}));flat(txt,lx,ly,z+.05,h,s.t0+1.9,s.t1+.6)}
+slab("bslab",BP,-3.40,.22,2.8,21,"רצפת מרתף\n185.3 מ\"ר",11.9,11,1.5);
+// ---------- קירות ----------
+function walls(k,W,O,z,top,d=3){const s=at(k),all=[];const add=(o,x)=>all.push([o,x]);
+  W.forEach(w=>{const b=w[4]<=.12;add(bx(w[0],w[1],w[2],w[3],w[4],w[5]??z,w[6]??top,smat(k,b?BLK:WAL)),w[0]+w[1]*.3)});
+  O.forEach(o=>{const b=o[4]<=.12,m=smat(k,b?BLK:WAL);if(o[5]>.01)add(bx(o[0],o[1],o[2],o[3],o[4],z,z+o[5],m),o[0]+o[1]*.3);if(z+o[6]<top-.02){const l=bx(o[0],o[1],o[2],o[3],o[4],z+o[6],top,m);const t0=s.t0+.4+d*.95;upd.push(t=>{const p=out((t-t0)/.5);l.visible=p>0;l.scale.y=Math.max(p,.001)})}});
+  const xs=all.map(a=>a[1]),lo=Math.min(...xs),hi=Math.max(...xs);all.forEach(([o,x])=>grow(o,s.t0+.3+(x-lo)/(hi-lo||1)*d*.6,d*.4))}
+walls("bwall",GEO.bW,GEO.bO,-3.40,-.40);
+function stairs(k,ax,ay,bx_,by,z0,z1,n,w,t0){for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n,x0=ax+(bx_-ax)*f0,y0=ay+(by-ay)*f0,x1=ax+(bx_-ax)*f1,y1=ay+(by-ay)*f1,zt=z0+(z1-z0)*(i+1)/n;
+  const hor=Math.abs(by-ay)<.01,o=hor?bx(x0,y0,x1,y0,w,Math.max(z0-.2,zt-.35),zt,smat(k,WAL)):bx(ax-w/2,(y0+y1)/2,ax+w/2,(y0+y1)/2,Math.abs(y1-y0),Math.max(z0-.2,zt-.35),zt,smat(k,WAL));grow(o,t0+i*.06,.3)}}
+const gs=at("gslab");GEO.ST.forEach((s,i)=>stairs("gslab",s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],gs.t0+.4+i*.3));
+slab("gslab",GEO.GPo,-.15,.25,2.8,21,"רצפת קרקע\n185.2 מ\"ר",11.9,12,1.3,GEO.GPh);
+walls("gwall",GEO.gW,GEO.gO,-.15,2.75);
+slab("fslab",GEO.FPo,3.05,.30,2.5,21.2,"רצפת קומה א'\n245.8 מ\"ר",11.9,11,1.4,GEO.FPh);
+walls("fwall",GEO.fW,GEO.fO,3.05,6.40);
+slab("roof",GEO.RP,6.65,.25,2.7,21.1,"גג\n175.7 מ\"ר",7,11,1.6);
+const ro=at("roof");GEO.RW.forEach((w,i)=>grow(bx(...w,6.65,8.10,smat("roof",WAL)),ro.t0+3.4+i*.12,.5));
+flat("מעקות 69.3 מ\"א",11.9,16.3,8.15,1,ro.t0+3.9,ro.t1+.2);
+// ---------- חדר יציאה לגג, גג עליון ופרגולת בטון ----------
+const ur=at("uroof");GEO.UW.forEach((w,i)=>grow(bx(...w,6.65,9.15,smat("uroof",WAL)),ur.t0+.3+i*.12,.8));
+GEO.PO.forEach((w,i)=>grow(bx(...w,6.65,9.10,smat("uroof",WAL)),ur.t0+.5+i*.1,.8));
+{const o=ext(GEO.UP,9.40,.25,smat("uroof",CON));pour(o,ur.t0+1.9,1.2,9.8,14)}
+GEO.PG.forEach((w,i)=>grow(bx(...w,9.10,9.40,smat("uroof",CON)),ur.t0+2.6+i*.12,.5));
+flat("גג עליון 16.5 מ\"ר",11.9,6.3,9.45,.6,ur.t0+2.4,ur.t1+.2);sign("פרגולת בטון 41.6 מ\"א קורות",11.6,6.9,11.2,1.05,ur.t0+3.2,ur.t1-.2);
+// ---------- פיתוח ----------
+const de=at("dev");
+// אזורי הפיתוח המחושבים נצבעים: כחול חצרות מרתף, ירוק חצר צפונית
+const zone=(P_,z,col,t0,t1)=>{const m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6});
+  const o=new THREE.Mesh(new THREE.ShapeGeometry(shp(P_)),m);o.rotation.x=-Math.PI/2;o.position.y=z;o.renderOrder=8;SC.add(o);const L=line(P_,z+.02,t0,1,col);
+  upd.push(t=>{o.visible=t>t0&&t<t1;m.opacity=.55*ease((t-t0)/.6)*(1-ease((t-t1+.6)/.6))});L.forEach(l=>upd.push(t=>{l.visible=t>t0&&t<t1}))};
+GEO.YARDS.forEach(p=>{zone(p,-3.12,0x2b7bd6,de.t0+.2,de.t1+.3);pour(ext(p,-3.45,.30,smat("dev",CON)),de.t0+1.2,2.2,0,24)});
+GEO.NORTH.forEach(p=>{zone(p,-1.17,0x1f9e63,de.t0+1.8,de.t1+.3);pour(ext(p,-1.50,.30,smat("dev",CON)),de.t0+2.6,1.6,0,24)});
+GEO.SS.forEach((s,i)=>stairs("dev",s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],de.t0+3.4+i*.4));
+flat("חצרות מרתף 154.5 מ\"ר",11.9,18.2,-3.05,1.5,de.t0+1.4,de.t1+.3);sign("חצר צפונית 109.3 מ\"ר",4,0.6,3.5,1.2,de.t0+2.4,de.t1+.3);
+// ---------- גדרות ----------
+{const s=at("fence");GEO.fences.forEach((w,i)=>{const o=bx(...w,smat("fence",0xcac5b9));grow(o,s.t0+.5+i*.12,1.4)});sign("קירות גדר ותמך\n74.5 מ\"א · 22.3 מ\"ק",11.9,19.4,2.4,1.4,s.t0+1.2,s.t1-.3)}
+// ---------- טרקטור ----------
+const tr=new THREE.Group(),tb=(...a)=>bb(...a,tr);tb(3.4,.9,1.5,0,1.15,0,yl);tb(1.2,1.3,1.4,-.2,2.2,0,dk);tb(1.4,.12,1.6,-.2,2.9,0,yl);tb(.9,.7,2.1,2.9,.55,0,yl);tb(1.6,.2,.2,2.1,1,.7,dk);tb(1.6,.2,.2,2.1,1,-.7,dk);
+const arm=tb(1.9,.25,.3,-2.2,2.1,0,yl);arm.rotation.z=-.7;const ar2=tb(1.6,.22,.26,-3,1.9,0,yl);ar2.rotation.z=1.2;tb(.6,.5,.7,-3.3,1,0,dk);
+const wh=[[-1.1,.65,.8],[-1.1,.65,-.8],[1.2,.5,.8],[1.2,.5,-.8]].map(([x,r,z])=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.4,20),dk);o.rotation.x=Math.PI/2;o.position.set(x,r,z);o.castShadow=true;tr.add(o);return o});
+tr.scale.setScalar(1.25);SC.add(tr);const ta=at("trac");upd.push(t=>{const p=(t-ta.t0)/(ta.d+1.5);tr.visible=p>0&&p<1;const y=26-ease(p)*30;tr.position.copy(P(-3.6,y,G));tr.rotation.y=Math.PI/2});
+// ===== מכאן מנוע: לא משנים (חוץ ממיקום המגדל tx,ty) =====
+// ---------- טעות ורווח קבלן: מגדל עלות, שכבת 7% ומטבעות הרווח ----------
+const n0=SC.children.length;const er=at("err"),pr=at("prof"),tx=-6,ty=9.5,UN=11/COST,h1=COST*UN,h2=er.a*UN,h3=pr.a*UN;
+const cyl=(r0,h,z,m)=>{const g=new THREE.CylinderGeometry(r0,r0,h,48);g.translate(0,h/2,0);const o=new THREE.Mesh(g,m);o.position.copy(P(tx,ty,z));o.castShadow=o.receiveShadow=true;SC.add(o);return o};
+grow(cyl(1.9,h1,G,M(CON)),er.t0+.3,1.5);
+const el=cyl(2.05,h2,G+h1,M(0xff7a24));upd.push(t=>{const p=out((t-er.t0-1.9)/.9);el.visible=p>0;el.position.y=G+h1+(1-p)*5});
+const NC=12,gd=M(0xf2b90c,{roughness:.4,metalness:.15}),gd2=M(0xd79a00,{roughness:.4,metalness:.15}),ch=h3/NC;
+for(let i=0;i<NC;i++){const c=cyl(1.8,ch*.9,0,i%2?gd:gd2),t0=pr.t0+.5+i*.27,z=G+h1+h2+i*ch,ox=Math.sin(i*2.3)*.16;upd.push(t=>{const p=cl((t-t0)/.42);c.visible=p>0;c.position.y=z+(1-p*p)*6;c.position.x=P(tx,ty,0).x+ox;c.rotation.y=i+(1-p)*3})}
+// הקבלן
+const mn=new THREE.Group(),mb=(w,h,d,x,y,z,m)=>bb(w,h,d,x,y,z,m,mn),sk=M(0xc98d62),vs=M(0xff7a24),jn=M(0x33475b);
+mb(.3,.95,.34,0,.48,.2,jn);mb(.3,.95,.34,0,.48,-.2,jn);mb(.42,.95,.85,0,1.42,0,vs);const a1=mb(.22,.85,.22,0,1.45,.56,vs),a2=mb(.22,.85,.22,0,1.45,-.56,vs);
+const hd=new THREE.Mesh(new THREE.SphereGeometry(.27,20,14),sk);hd.position.y=2.15;mn.add(hd);const hl=new THREE.Mesh(new THREE.SphereGeometry(.33,20,10,0,Math.PI*2,0,Math.PI/2),yl);hl.position.y=2.2;mn.add(hl);const br=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.05,20),yl);br.position.y=2.21;mn.add(br);
+mn.scale.setScalar(1.5);mn.position.copy(P(tx-1.2,ty+3.6,G));mn.rotation.y=-Math.PI/2-.4;SC.add(mn);
+upd.push(t=>{mn.visible=t>er.t0+.2;const w=ease((t-pr.t0-3.6)/.5)*(1-ease((t-pr.t1-1)/.5));a1.rotation.x=-w*2.7;a2.rotation.x=w*2.7;a1.position.y=1.45+w*.75;a2.position.y=1.45+w*.75;mn.position.y=G+Math.abs(Math.sin((t-pr.t0)*7))*.22*w});
+const tw=SC.children.slice(n0);upd.push(t=>{if(t>pr.t1+.8)tw.forEach(o=>o.visible=false)});
+sign("עלות "+nf(COST)+" ₪",tx,ty,G+h1*.5,1,er.t0+1.1,pr.t1+.4);
+sign("טעות "+MK.errPct+"% = "+nf(er.a)+" ₪",tx,ty,G+h1+h2/2-.9,1.05,er.t0+2.6,pr.t1+.4);
+sign("רווח "+MK.profPct+"% = "+nf(pr.a)+" ₪",tx,ty,G+h1+h2+h3+.95,1.25,pr.t0+2.6,pr.t1+.4);
+}
+
+// ---------- מצלמה ----------
+const usr={y:0,p:0,z:1};let W=1,H=1;
+function camera(t){let i=ST.findIndex(s=>t<s.t1);if(i<0)i=ST.length-1;const a=ST[Math.max(0,i-1)].cam,b=ST[i].cam,f=i?ease((t-ST[i].t0)/Math.min(2.2,ST[i].d*.6)):1,c=b.map((v,j)=>a[j]+(v-a[j])*f);
+  const yaw=(c[4]+Math.sin(t*.16)*5)*Math.PI/180+usr.y,pt=cl(c[5]*Math.PI/180+usr.p,.08,1.5),v=16*Math.PI/180,h=Math.atan(Math.tan(v)*W/H),asp=W/H;
+  const need=c[3]*(asp<1?.75:.8),d=need/Math.sin(Math.min(v*(asp<1?1:1.05),h))*usr.z,tg=P(c[0],c[1],c[2]);
+  cam.position.set(tg.x+Math.sin(yaw)*Math.cos(pt)*d,tg.y+Math.sin(pt)*d,tg.z+Math.cos(yaw)*Math.cos(pt)*d);cam.lookAt(tg);SC.fog.near=d+35;SC.fog.far=d+130;flats.forEach(o=>o.rotation.y=yaw)}
+
+// ---------- מונה ----------
+const prog=(s,t)=>ease((t-s.t0-Math.min(.6,s.d*.15))/(s.d-Math.min(1.7,s.d*.4)));
+let last="";const segs=[];
+ST.forEach(s=>{const b=document.createElement("button");b.type="button";b.style.flex=s.d+" 1 0";b.title=s.n;b.setAttribute("aria-label",s.n);b.innerHTML="<i><u></u></i>";b.onclick=()=>{go(s.t0+.01);play(true)};$("bar").append(b);segs.push(b.querySelector("u"))});
+function hud(t){let i=ST.findIndex(s=>t<s.t1);if(i<0)i=ST.length-1;const s=ST[i];let tot=0;ST.forEach((q,j)=>{tot+=q.a*prog(q,t);segs[j].style.width=cl((t-q.t0)/q.d)*100+"%"});
+  $("tot").textContent=nf(tot)+" ₪";$("add").textContent=s.free?"\u2066+0\u2069 ₪":s.a?"\u2066+"+nf(s.a*prog(s,t))+"\u2069 ₪":"\u00a0";$("cap").textContent=s.k==="err"?"סה\"כ לפני מע\"מ, כולל אחוז טעות":s.k==="prof"||s.k==="end"?"סה\"כ לפני מע\"מ, כולל טעות ורווח":"סה\"כ עלות עד כה, לפני מע\"מ";
+  if(last!==s.k){last=s.k;$("ttl").textContent=s.n;$("sub").textContent=s.s;const v=s.v,r=[["בטון",v.concrete],["ברזל",v.steel],["משאבה",v.pump],["בלוקים",v.block],["עבודה, "+(v.days||0).toFixed(1).replace(".0","")+" ימי פועלים",v.labor]].filter(x=>x[1]);
+    $("split").replaceChildren(...r.map(([n,x])=>{const e=document.createElement("span"),b=document.createElement("b");b.textContent=nf(x);e.append(n+" ",b);return e}),...(s.miss||s.free?[Object.assign(document.createElement("span"),{className:s.miss?"miss":"",textContent:s.miss||s.free})]:[]))}
+  $("end").hidden=!(s.k==="end"&&t>s.t0+2.6)}
+{const F=ST.filter(s=>s.g),rows=ST.filter(s=>s.a&&!s.g&&!s.m).map(s=>({n:s.n,a:s.a,t:s.t0}));rows.splice(rows.length-1,0,{n:"גדרות",a:F.reduce((a,s)=>a+s.a,0),t:F[0].t0});const mx=Math.max(...rows.map(r=>r.a));
+ const w=document.createElement("div");w.innerHTML="<h2>כמה עולה כל שלב</h2>";rows.forEach(r=>{const b=document.createElement("button");b.type="button";if(r.a===mx)b.className="mx";b.innerHTML=`<span>${r.n}</span><span>${nf(r.a)} ₪</span><i style="width:${r.a/mx*100}%"></i>`;b.onclick=()=>{go(r.t+.01);play(true)};w.append(b)});
+ const ER=at("err").a,PR=at("prof").a,TT=COST+ER+PR;[["סה\"כ עלות",COST],["אחוז טעות קבלן "+MK.errPct+"%",ER],["רווח קבלן "+MK.profPct+"%",PR],["סה\"כ לפני מע\"מ",TT,1],["מע\"מ "+MK.vatPct+"%",TT*MK.vatPct/100],["סה\"כ כולל מע\"מ",TT*(1+MK.vatPct/100),1]].forEach(([n,a,b])=>{const p=document.createElement("p");if(b)p.className="big";p.innerHTML=`<span>${n}</span><b>${nf(a)} ₪</b>`;w.append(p)});
+ const m=document.createElement("small");m.textContent="הסכום חלקי: חסרים מחירים לחישוף, גידור, פינוי והריסה, סימון, ארגזי פוליביד, מסגרת, בלוק 20, פלדה, פינוי פסולת בנייה ופיתוח לא מבוסס, ואין פרט ליסודות הגדר. הבטון כולל 15% לשפיכה ושקיעה. לא כולל חשמל, אינסטלציה ואיטום. מקור: הצעת מחיר שלד – זוננפלד, 23.12.2026. ההדמיה מפושטת, והכמויות והסכומים מהטבלה.";w.append(m);$("end").append(w)}
+
+// ---------- ניגון ----------
+let now=0,run=false,sp=1,prev=0;const SPD=[1,1.5,2,.5];
+function draw(){upd.forEach(f=>f(now));camera(now);hud(now);R.render(SC,cam)}
+function go(t){now=cl(t,0,T-.001);usr.y=usr.p=0;usr.z=1;draw()}
+function play(v){run=v;$("play").textContent=v?"עצירה":now>=T-.01?"ניגון חוזר":"המשך"}
+$("play").onclick=()=>{if(!run&&now>=T-.01)go(0);play(!run)};$("again").onclick=()=>{go(0);play(true)};
+$("spd").onclick=()=>{sp=SPD[(SPD.indexOf(sp)+1)%4];$("spd").textContent="מהירות ×"+sp};
+function size(){W=box.clientWidth;H=box.clientHeight;if(!W||!H)return;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();draw()}
+function tick(n){const dt=Math.min(.1,(n-prev)/1000);prev=n;if(run){now+=dt*sp;if(now>=T-.001){now=T-.001;play(false)}draw()}requestAnimationFrame(tick)}
+const pt=new Map();let pd=0;const cv=R.domElement;
+cv.addEventListener("pointerdown",e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);pd=0});
+cv.addEventListener("pointermove",e=>{const o=pt.get(e.pointerId);if(!o)return;const q=[e.clientX,e.clientY];if(pt.size===1){usr.y-=(q[0]-o[0])*.007;usr.p=cl(usr.p+(q[1]-o[1])*.005,-.9,1)}pt.set(e.pointerId,q);if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)usr.z=cl(usr.z*pd/d,.3,2);pd=d}if(!run)draw()});
+["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>{pt.delete(e.pointerId);pd=0}));
+cv.addEventListener("wheel",e=>{e.preventDefault();usr.z=cl(usr.z*(1+e.deltaY*.001),.3,2);if(!run)draw()},{passive:false});
+cv.addEventListener("dblclick",()=>{usr.y=usr.p=0;usr.z=1;draw()});
+const start=()=>{build();$("wait").remove();const ro=new ResizeObserver(size);ro.observe(box);size();go(0);window.film={go,T,ST};if(!/film/.test(location.hash)&&!matchMedia("(prefers-reduced-motion:reduce)").matches)play(true);requestAnimationFrame(n=>{prev=n;tick(n)})};
+Promise.race([document.fonts.load('800 40px Rubik',"שטח 12"),new Promise(r=>setTimeout(r,2500))]).then(start,start);
+}}
+</script></body></html>
