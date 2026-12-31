@@ -27,7 +27,7 @@ header{padding:18px 0 12px}header p{margin:6px 0 0;color:var(--dim)}
 #st{flex:1 1 180px;accent-color:var(--blue);height:44px}
 #card{border-top:3px solid var(--blue);padding:12px 0;min-height:120px}#card b{font-size:28px;line-height:1.1;display:block}
 </style>
-<header class="w"><h1>גדרות גורני</h1><p>גובה כל קטע גדר מעל קרקע הפיתוח, בס״מ. <bdi dir="ltr">±0.00 = 89.97</bdi>. לחצו על קטע לפרטים.</p></header>
+<header class="w"><h1>גדרות גורני</h1><p>גובה כל קטע גדר בס״מ, לפי הבחירה שמתחת למודל. רצפת הבית <bdi dir="ltr">±0.00 = 89.97</bdi>. לחצו על קטע לפרטים.</p></header>
 <div id="v"><div id="msg">טוען מודל…</div></div>
 <div class="w">
 <div class="row" id="modes" role="group" aria-label="ממה מודדים"></div>
@@ -40,7 +40,7 @@ header{padding:18px 0 12px}header p{margin:6px 0 0;color:var(--dim)}
 <div class="key"><span><i style="color:#7f93d8"></i>קיר</span><span><i style="color:#2f8a3c"></i>קרקע פיתוח</span><span><i style="color:#a5672b"></i>קרקע קיימת בחוץ (משוערת)</span><span><i style="color:#0095c8"></i>תחתית תעלת ניקוז</span></div>
 <div id="els"></div></section>
 <style>table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}th{font-weight:500;color:var(--dim);font-size:14px}td:nth-child(4){font-weight:700;color:var(--blue)}@media(max-width:600px){table{font-size:13px}}</style>
-<section class="w"><h2>גובה לכל קטע</h2><table><thead><tr><th>קטע</th><th>אורך מ׳</th><th>ראש קיר</th><th>מעל פיתוח ס״מ</th><th>מעל קרקע בחוץ ס״מ</th></tr></thead><tbody id="tb"></tbody></table>
+<section class="w"><h2>גובה לכל קטע</h2><table><thead><tr><th>קטע</th><th>אורך מ׳</th><th>ראש קיר מעל <bdi dir="ltr">±0.00</bdi> בית</th><th>מעל פיתוח ס״מ</th><th>מעל קרקע בחוץ ס״מ</th></tr></thead><tbody id="tb"></tbody></table>
 <p id="tot" style="margin-top:12px"></p></section>
 <style>#ck{background:light-dark(#fff0f3,#3a1226)}#ck li{margin-bottom:12px;max-width:72ch}#ck ul{padding-inline-start:20px;margin:0}</style>
 <div id="ck"><section class="w"><h2>לבדוק מול האדריכלית לפני יציקה</h2><ul>
@@ -1128,7 +1128,7 @@ S.forEach(s=>{s.len=0;for(let i=1;i<s.o.length;i++)s.len+=Math.hypot(s.o[i][0]-s
  const R=f=>{let l=9,h=-9;for(let k=0;k<=60;k++){const v=Math.max(0,s.t-f(s,s.a+(s.b-s.a)*k/60));l=Math.min(l,v);h=Math.max(h,v)}return[Math.round(l*100),Math.round(h*100)]};
  s.f=R(fin);s.e=R(ext);s.c=s.g=='W'?R((_,y)=>lerp(chan,y)):null});
 const rg=r=>r?(r[0]==r[1]?''+r[0]:r[0]+'–'+r[1]):'–',lv=v=>(v<0?'−':v>0?'+':'±')+Math.abs(v).toFixed(2);
-const M={f:'מעל קרקע הפיתוח',e:'מעל הקרקע בחוץ',c:'מתחתית התעלה'};let mode='f',sel=-1;
+const cm=v=>(v<0?'−':v>0?'+':'')+Math.round(Math.abs(v)*100);const M={f:'מעל קרקע הפיתוח',e:'מעל הקרקע בחוץ',z:'מעל ±0.00 בית',c:'מתחתית התעלה'};let mode='f',sel=-1;
 // table
 $('tb').innerHTML=S.map(s=>`<tr><td>${s.n}</td><td>${s.len.toFixed(2)}</td><td><bdi dir="ltr">${lv(s.t)}</bdi><br>${(Z0+s.t).toFixed(2)}</td><td><bdi dir="ltr">${rg(s.f)}</bdi></td><td><bdi dir="ltr">${rg(s.e)}</bdi></td></tr>`).join('');
 const sum=g=>S.filter(s=>!g||s.g==g).reduce((a,s)=>a+s.len,0).toFixed(2);
@@ -1144,9 +1144,9 @@ const elev=(g,title,flip)=>{const L=S.filter(s=>s.g==g),k=g=='N'?60:Math.max(30,
 $('els').innerHTML=elev('W','קיר מערבי – צפון מימין',true)+elev('E','קיר מזרחי – צפון משמאל',false)+elev('N','קיר צפון־מזרחי – צפון משמאל',false);
 // 3D
 const V=$('v');let cam,ctl,grp,finG,house,meshes=[],LB=[],PT=[],stage=S.length,ref;
-const card=()=>{const s=S[sel];$('card').innerHTML=s?`${s.n} · אורך ${s.len.toFixed(2)} מ׳ · עובי 20 ס״מ<b><bdi dir="ltr">${rg(s.f)}</bdi> ס״מ מעל קרקע הפיתוח</b>ראש קיר <bdi dir="ltr">${lv(s.t)} = ${(Z0+s.t).toFixed(2)}</bdi> · מעל הקרקע בחוץ <bdi dir="ltr">${rg(s.e)}</bdi> ס״מ${s.c?` · מתחתית התעלה <bdi dir="ltr">${rg(s.c)}</bdi> ס״מ`:''}`:`הגדר הגבוהה ביותר מעל הפיתוח<b><bdi dir="ltr">${Math.max(...S.map(s=>s.f[1]))}</bdi> ס״מ</b>קטע מערב 1, בפינה הצפון־מערבית. ככל שיורדים דרומה הגדר נמוכה יותר ביחס לגינה.`};
+const card=()=>{const s=S[sel];$('card').innerHTML=s?`${s.n} · אורך ${s.len.toFixed(2)} מ׳ · עובי 20 ס״מ<b><bdi dir="ltr">${rg(s.f)}</bdi> ס״מ מעל קרקע הפיתוח</b>מעל ±0.00 בית: <bdi dir="ltr">${cm(s.t)}</bdi> ס״מ · ראש קיר <bdi dir="ltr">${lv(s.t)} = ${(Z0+s.t).toFixed(2)}</bdi> · מעל הקרקע בחוץ <bdi dir="ltr">${rg(s.e)}</bdi> ס״מ${s.c?` · מתחתית התעלה <bdi dir="ltr">${rg(s.c)}</bdi> ס״מ`:''}`:`הגדר הגבוהה ביותר מעל הפיתוח<b><bdi dir="ltr">${Math.max(...S.map(s=>s.f[1]))}</bdi> ס״מ</b>קטע מערב 1, בפינה הצפון־מערבית. ככל שיורדים דרומה הגדר נמוכה יותר ביחס לגינה.`};
 const pick=i=>{sel=sel==i?-1:i;meshes.forEach((m,j)=>m.material.emissive.setHex(j==sel?0x8a0024:0));LB.forEach((l,j)=>l.classList.toggle('on',j==sel));card();draw()};
-const txt=()=>LB.forEach((l,i)=>l.textContent=rg(S[i][mode]));
+const txt=()=>LB.forEach((l,i)=>l.textContent=mode=='z'?cm(S[i].t):rg(S[i][mode]));
 $('modes').innerHTML=Object.entries(M).map(([k,t])=>`<button data-k="${k}" aria-pressed="${k==mode}">${t}</button>`).join('');
 $('modes').onclick=e=>{const k=e.target.dataset.k;if(!k)return;mode=k;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.k==k);txt();draw()};
 const draw=()=>{if(ref&&!ref.q){ref.q=1;requestAnimationFrame(()=>{ref.q=0;render()})}};
@@ -1194,9 +1194,9 @@ else try{
  rib(t=>{const y=17.41+t*16.12;return[[at(eo,y),y],[13.3,y]]},t=>lerp(extE,17.41+t*16.12),18,br);
  // house
  house=new T.Group();grp.add(house);const hP=[[2.225,6.13],[5.25,6.13],[5.25,4.469],[8.46,4.469],[8.46,27.54],[2.225,27.54]];finG.add(prism(hP.map(p=>[...p,0]),BASE,mt(0xe4e7f0)));const hm=prism(hP.map(p=>[...p,2.8]),0,mt(0xffffff,{transparent:true,opacity:.42,depthWrite:false}));house.add(hm);house.add(new T.LineSegments(new T.EdgesGeometry(hm.geometry,30),new T.LineBasicMaterial({color:0x6b779f})));
- [['ראש הגיליון',4.2,-2.6,.4],['G',-.6,-.6,.5],['H',9.1,-.5,.6],['A',8.9,16.9,.4],['E',11.7,33.6,.2],['F',-.7,33.7,-.6],['בית',5.3,16,2.8]].forEach(([t,x,y,z])=>{const d=document.createElement('div');d.className='pt';d.textContent=t;V.append(d);d._p=new T.Vector3(x-CX,z,y-CY);PT.push(d)});
+ [['ראש הגיליון',4.2,-2.6,.4],['G',-.6,-.6,.5],['H',9.1,-.5,.6],['A',8.9,16.9,.4],['E',11.7,33.6,.2],['F',-.7,33.7,-.6],['בית',5.3,16,2.8]].forEach(([t,x,y,z])=>{const d=document.createElement('div');d.className='pt';d.textContent=t=='בית'?'בית \u2066±0.00 = 89.97\u2069':t;d._h=t=='בית';V.append(d);d._p=new T.Vector3(x-CX,z,y-CY);PT.push(d)});
  const v3=new T.Vector3();
- render=()=>{r.render(sc,cam);const w=V.clientWidth,h=V.clientHeight;[...LB,...PT].forEach(l=>{v3.copy(l._p);v3.y*=grp.scale.y;v3.project(cam);l.style.visibility=v3.z<1&&!(l.textContent=='בית'&&!house.visible)?'visible':'hidden';l.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-100%)`})};
+ render=()=>{r.render(sc,cam);const w=V.clientWidth,h=V.clientHeight;[...LB,...PT].forEach(l=>{v3.copy(l._p);v3.y*=grp.scale.y;v3.project(cam);l.style.visibility=v3.z<1&&!(l._h&&!house.visible)?'visible':'hidden';l.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-100%)`})};
  const view=(x,y,z,tx=0,tz=0)=>{const a=V.clientWidth/V.clientHeight,k=a<1?1.45/Math.max(a,.62):1;ctl.target.set(tx,-.4,tz);cam.position.set(tx+x*k,y*k,tz+z*k);ctl.update();draw()};
  const size=()=>{const w=V.clientWidth,h=V.clientHeight;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();draw()};const roV=new ResizeObserver(size);roV.observe(V);size();
  $('c0').onclick=()=>view(0,V.clientWidth<V.clientHeight?46:58,.1);$('c1').onclick=()=>view(-26,13,9);$('c2').onclick=()=>view(25,14,16,1,4);V.clientWidth<V.clientHeight?view(-9,19,18):view(-23,23,29);
